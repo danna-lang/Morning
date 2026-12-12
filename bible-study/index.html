@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bible study</title>
-<meta name="claude:search" content="A personal Bible reading tracker and study journal. Follow a read-through-the-Bible plan with today's chapters to check off, see a mosaic of every chapter read, keep a streak, and write SOAP studies (Scripture, Observation, Application, Prayer). Deep wine and gold, like a devotional reading log or Bible in a year app.">
+<meta name="claude:search" content="A personal Bible reading tracker and study journal. Follow a read-through-the-Bible plan with chapters to check off, keep a streak, write SOAP studies, practice a memory verse, keep a prayer list with answered prayers, and turn studies into podcast episode outlines. Deep wine and gold, like a devotional reading log or Bible in a year app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -96,6 +96,20 @@ textarea{min-height:92px;resize:vertical}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:9}
 #toast[hidden]{display:none}
 #toast button{background:none;border:0;color:var(--gold);font-weight:600;min-height:40px}
+#memo{border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:28px;background:var(--blush)}
+#memo h3{font-size:22px;margin-bottom:4px}
+.verse{font:500 clamp(20px,2.4vw,26px)/1.45 Fraunces,Georgia,serif;margin:10px 0 16px}
+.verse u{text-decoration:none;border-bottom:2px solid var(--soft);color:transparent}
+.lvl{font-size:14px;color:var(--soft)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.tabs button{min-height:40px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;font-weight:500}
+.tabs button[aria-pressed=true]{background:var(--wine2);border-color:var(--wine2);color:#fff}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:999px;background:var(--blush);color:var(--ink);margin-right:6px}
+.ans{background:var(--blush);border-radius:12px;padding:10px 14px;margin-top:8px}
+.out{white-space:pre-wrap;background:var(--blush);border-radius:12px;padding:14px 16px;margin-top:12px;font-size:15px}
+.out:empty{display:none}
+.entry a{color:var(--wine2)}
+.sm{min-height:40px;padding:8px 14px;font-size:15px}
 #status{font-size:14px;color:#e9c9cf;margin:14px 0 0}
 @media(max-width:820px){#hero .wrap,.grid2,.soap{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -111,6 +125,7 @@ textarea{min-height:92px;resize:vertical}
     <div class="stat hot"><b id="s-streak">0</b><span>day streak</span></div>
     <div class="stat"><b id="s-pct">0%</b><span>of the Bible read</span></div>
     <div class="stat"><b id="s-studies">0</b><span>studies written</span></div>
+    <div class="stat"><b id="s-answered">0</b><span>prayers answered</span></div>
    </div>
    <div id="mosaic" aria-label="Every chapter of the Bible, filled in gold as you read"></div>
    <p class="mlab">Every chapter, Genesis to Revelation. Gold means read.</p>
@@ -133,6 +148,8 @@ textarea{min-height:92px;resize:vertical}
 <nav><div class="wrap">
  <a href="#today" data-v="today">This week</a>
  <a href="#journal" data-v="journal">Study journal</a>
+ <a href="#prayer" data-v="prayer">Prayer</a>
+ <a href="#podcast" data-v="podcast">Podcast ideas</a>
  <a href="#bible" data-v="bible">Whole Bible</a>
  <a href="#plan" data-v="plan">Reading plan</a>
 </div></nav>
@@ -142,6 +159,19 @@ textarea{min-height:92px;resize:vertical}
  <h2>Your week in the Word</h2>
  <p class="lead">Chapters read each day. Keep the gold chain going.</p>
  <div class="week" id="week"></div>
+ <div id="memo">
+  <h3>Memory verse</h3>
+  <div id="m-body"></div>
+  <details id="m-add" style="margin-top:14px">
+   <summary style="cursor:pointer;font-weight:600;min-height:32px">Add a new verse</summary>
+   <form id="mform">
+    <label for="m-ref">Reference</label><input id="m-ref" placeholder="e.g. Isaiah 41:10" required>
+    <label for="m-text">Verse text <small>type or paste it from your Bible</small></label><textarea id="m-text" required></textarea>
+    <div class="row" style="margin-top:12px"><button class="btn sm" type="submit">Make this my verse</button></div>
+   </form>
+  </details>
+  <div id="m-done" style="margin-top:10px"></div>
+ </div>
  <div class="grid2">
   <div class="panel"><h3>Latest study</h3><div id="latest"></div></div>
   <div class="panel"><h3>Up next in your plan</h3><div id="upnext"></div></div>
@@ -179,6 +209,33 @@ textarea{min-height:92px;resize:vertical}
  </div>
 </div></section>
 
+<section id="v-prayer" class="band" hidden><div class="wrap">
+ <h2>Prayer list</h2>
+ <p class="lead">Bring it to Him, then write down how He answered.</p>
+ <div class="grid2">
+  <form class="panel" id="pr-form">
+   <h3>New request</h3>
+   <label for="pr-text">Request</label><textarea id="pr-text" required></textarea>
+   <label for="pr-who">Who it's for <small>a person or group, like family, clients, church</small></label><input id="pr-who" list="pr-names">
+   <datalist id="pr-names"></datalist>
+   <label for="pr-verse">Scripture to pray over it</label><input id="pr-verse" placeholder="e.g. Philippians 4:6-7">
+   <div class="row" style="margin-top:16px"><button class="btn" type="submit">Add request</button></div>
+  </form>
+  <div>
+   <div class="tabs" id="pr-tabs"><button type="button" data-prt="open" aria-pressed="true">Praying</button><button type="button" data-prt="done" aria-pressed="false">Answered</button></div>
+   <label for="pr-filter" style="margin-top:0">Show</label>
+   <select id="pr-filter"><option value="">Everyone</option></select>
+   <div id="pr-list" style="margin-top:8px"></div>
+  </div>
+ </div>
+</div></section>
+
+<section id="v-podcast" class="band" hidden><div class="wrap">
+ <h2>Podcast ideas</h2>
+ <p class="lead">Studies you've saved as Jesus, Coffee &amp; Closings episode ideas. Tap "Save as podcast idea" on any study in your journal.</p>
+ <div id="pc-list"></div>
+</div></section>
+
 <section id="v-bible" class="band" hidden><div class="wrap">
  <h2>The whole Bible</h2>
  <p class="lead">Tap a book to mark any chapter read, in or out of the plan.</p>
@@ -190,8 +247,10 @@ textarea{min-height:92px;resize:vertical}
 
 <section id="v-plan" class="band" hidden><div class="wrap">
  <h2>Reading plan</h2>
- <p class="lead">Straight through, Genesis to Revelation, split evenly over your days.</p>
+ <p class="lead">All 66 books, split evenly over your days.</p>
  <form class="panel" id="pform" style="max-width:560px">
+  <label for="p-order">Order</label>
+  <select id="p-order"><option value="nt">New Testament first, then Old Testament</option><option value="straight">Straight through, Genesis to Revelation</option></select>
   <label for="p-start">Start date</label><input type="date" id="p-start">
   <label for="p-len">Finish in</label>
   <select id="p-len"><option value="90">90 days (about 13 chapters a day)</option><option value="180">6 months (about 7 a day)</option><option value="365">1 year (3 to 4 a day)</option><option value="730">2 years (1 to 2 a day)</option></select>
@@ -209,21 +268,33 @@ textarea{min-height:92px;resize:vertical}
 const B=[["Genesis",50],["Exodus",40],["Leviticus",27],["Numbers",36],["Deuteronomy",34],["Joshua",24],["Judges",21],["Ruth",4],["1 Samuel",31],["2 Samuel",24],["1 Kings",22],["2 Kings",25],["1 Chronicles",29],["2 Chronicles",36],["Ezra",10],["Nehemiah",13],["Esther",10],["Job",42],["Psalms",150],["Proverbs",31],["Ecclesiastes",12],["Song of Songs",8],["Isaiah",66],["Jeremiah",52],["Lamentations",5],["Ezekiel",48],["Daniel",12],["Hosea",14],["Joel",3],["Amos",9],["Obadiah",1],["Jonah",4],["Micah",7],["Nahum",3],["Habakkuk",3],["Zephaniah",3],["Haggai",2],["Zechariah",14],["Malachi",4],["Matthew",28],["Mark",16],["Luke",24],["John",21],["Acts",28],["Romans",16],["1 Corinthians",16],["2 Corinthians",13],["Galatians",6],["Ephesians",6],["Philippians",4],["Colossians",4],["1 Thessalonians",5],["2 Thessalonians",3],["1 Timothy",6],["2 Timothy",4],["Titus",3],["Philemon",1],["Hebrews",13],["James",5],["1 Peter",5],["2 Peter",3],["1 John",5],["2 John",1],["3 John",1],["Jude",1],["Revelation",22]];
 const CH=[];B.forEach(([n,c],b)=>{for(let i=1;i<=c;i++)CH.push({b,c:i})});
 const TOTAL=CH.length;
+const NTF=[...CH.filter(x=>x.b>=39),...CH.filter(x=>x.b<39)];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const parse=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
 const today=()=>ymd(new Date());
 const daysBetween=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
 const nice=s=>parse(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const uid36=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const str=v=>typeof v==='string'?v:'';
+// Re-render a container unless someone is typing inside it
+const setHTML=(el,h)=>{const a=document.activeElement;if(a&&el.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;el.innerHTML=h};
 
-const st={read:{},journal:[],settings:{start:today(),len:365,ver:'ESV'},settingsLoaded:false};
-// read: { bookIndex: { chapter: 'YYYY-MM-DD' } }
-let db=null,base=null,booksCol=null,jCol=null,setDoc=null;
+const st={read:{},journal:[],prayers:[],verses:[],settings:{start:today(),len:365,ver:'ESV',order:'nt'}};
+let cols={},setDoc=null,sample=null;
 const isRead=(b,c)=>!!(st.read[b]&&st.read[b][c]);
+const plan=()=>st.settings.order==='straight'?CH:NTF;
+
+/* one write at a time per document */
+const q={};
+function put(col,id,data){if(!cols[col])return Promise.resolve();const k=col+'/'+id;q[k]=(q[k]||Promise.resolve()).then(()=>cols[col].doc(id).set(data)).catch(()=>status('Something didn\'t save. Check your connection and try again.'));return q[k]}
+function del(col,id){if(!cols[col])return;const k=col+'/'+id;q[k]=(q[k]||Promise.resolve()).then(()=>cols[col].doc(id).delete()).catch(()=>status('Something didn\'t delete. Try again.'))}
+const strip=o=>{const{id,...r}=o;return r};
 
 function planRange(day){const L=st.settings.len;return[Math.floor(day*TOTAL/L),Math.floor((day+1)*TOTAL/L)]}
+const planSlice=day=>plan().slice(...planRange(day));
 function planDay(){return daysBetween(st.settings.start,today())}
 function label(list){
  const g=[];list.forEach(x=>{const l=g[g.length-1];if(l&&l.b===x.b&&l.e===x.c-1)l.e=x.c;else g.push({b:x.b,s:x.c,e:x.c})});
@@ -234,28 +305,30 @@ const bgUrl=t=>'https://www.biblegateway.com/passage/?search='+encodeURIComponen
 function readCount(){let n=0;for(const b in st.read)n+=Object.keys(st.read[b]).length;return n}
 function daysRead(){const m={};for(const b in st.read)for(const c in st.read[b]){const d=st.read[b][c];m[d]=(m[d]||0)+1}return m}
 function streak(){const m=daysRead();const d=new Date();if(!m[ymd(d)])d.setDate(d.getDate()-1);let n=0;while(m[ymd(d)]){n++;d.setDate(d.getDate()-1)}return n}
+const chip=x=>'<button type="button" class="chip" data-b="'+x.b+'" data-c="'+x.c+'" aria-pressed="'+isRead(x.b,x.c)+'">'+esc(B[x.b][0]+' '+x.c)+'</button>';
 
 function renderHero(){
  $('dateline').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
  $('s-streak').textContent=streak();
  const rc=readCount();$('s-pct').textContent=(rc&&rc<TOTAL*0.01?'<1':Math.floor(rc/TOTAL*100))+'%';
  $('s-studies').textContent=st.journal.length;
+ $('s-answered').textContent=st.prayers.filter(p=>p.answered).length;
  $('mosaic').innerHTML=B.map(([n,c],b)=>{let s='';for(let i=1;i<=c;i++)s+='<i'+(isRead(b,i)?' class="r"':'')+'></i>';return'<span class="bk" title="'+esc(n)+'" style="width:'+(Math.min(c,10)*7)+'px">'+s+'</span>'}).join('');
  const d=planDay(),L=st.settings.len;
  let list=[];
- if(d<0){$('t-day').textContent='Plan starts '+nice(st.settings.start);list=CH.slice(...planRange(0))}
+ if(d<0){$('t-day').textContent='Plan starts '+nice(st.settings.start);list=planSlice(0)}
  else if(d>=L){$('t-day').textContent='Plan complete — '+L+' days';list=[]}
- else{$('t-day').textContent='Day '+(d+1)+' of '+L+' · today\'s reading';list=CH.slice(...planRange(d))}
+ else{$('t-day').textContent='Day '+(d+1)+' of '+L+' · today\'s reading';list=planSlice(d)}
  const t=list.length?label(list):'You finished the plan. Well done, faithful one.';
  $('t-title').textContent=t;
- $('t-chips').innerHTML=list.map(x=>'<button type="button" class="chip" data-b="'+x.b+'" data-c="'+x.c+'" aria-pressed="'+isRead(x.b,x.c)+'">'+esc(B[x.b][0]+' '+x.c)+'</button>').join('');
+ $('t-chips').innerHTML=list.map(chip).join('');
  $('t-open').href=list.length?bgUrl(t):'https://www.biblegateway.com/';
  $('t-study').dataset.ref=list.length?t.replace(/–/g,'-'):'';
  const done=list.length&&list.every(x=>isRead(x.b,x.c));
  $('t-note').textContent=done?'Today\'s reading is done. Take a minute to write what stood out.':'Tap each chapter as you finish it.';
- const behind=[];if(d>0)for(let i=0;i<Math.min(d,L)*1;i++){const[a,e]=planRange(i);for(let k=a;k<e;k++){const x=CH[k];if(!isRead(x.b,x.c))behind.push(x)}}
+ const behind=[],P=plan();if(d>0)for(let i=0;i<Math.min(d,L);i++){const[a,e]=planRange(i);for(let k=a;k<e;k++){const x=P[k];if(!isRead(x.b,x.c))behind.push(x)}}
  const bh=$('t-behind');
- if(behind.length){bh.hidden=false;bh.innerHTML='<p><b>'+behind.length+' chapter'+(behind.length>1?'s':'')+' to catch up.</b> No guilt — grace for today. Start here:</p><div class="chips" style="margin:0">'+behind.slice(0,6).map(x=>'<button type="button" class="chip" data-b="'+x.b+'" data-c="'+x.c+'" aria-pressed="false">'+esc(B[x.b][0]+' '+x.c)+'</button>').join('')+'</div>'}
+ if(behind.length){bh.hidden=false;bh.innerHTML='<p><b>'+behind.length+' chapter'+(behind.length>1?'s':'')+' to catch up.</b> No guilt — grace for today. Start here:</p><div class="chips" style="margin:0">'+behind.slice(0,6).map(chip).join('')+'</div>'}
  else bh.hidden=true;
 }
 
@@ -266,10 +339,31 @@ function renderWeek(){
  const j=st.journal[0];
  $('latest').innerHTML=j?'<div class="entry" style="border:0;padding:0"><h3>'+esc(j.ref)+'</h3><p class="meta">'+esc(nice(j.date))+'</p>'+(j.s?'<p><b>S</b> '+esc(j.s)+'</p>':'')+(j.a?'<p><b>A</b> '+esc(j.a)+'</p>':'')+'</div>':'<p class="note" style="margin:0">No studies yet. Open the journal and write your first SOAP study.</p>';
  const d0=Math.max(planDay()+1,0),rows=[];
- for(let i=d0;i<Math.min(d0+5,st.settings.len);i++){const t=parse(st.settings.start);t.setDate(t.getDate()+i);rows.push('<div class="entry" style="padding:10px 0"><b>'+esc(label(CH.slice(...planRange(i))))+'</b><div class="meta" style="margin:0">'+esc(nice(ymd(t)))+' · day '+(i+1)+'</div></div>')}
+ for(let i=d0;i<Math.min(d0+5,st.settings.len);i++){const t=parse(st.settings.start);t.setDate(t.getDate()+i);rows.push('<div class="entry" style="padding:10px 0"><b>'+esc(label(planSlice(i)))+'</b><div class="meta" style="margin:0">'+esc(nice(ymd(t)))+' · day '+(i+1)+'</div></div>')}
  $('upnext').innerHTML=rows.join('')||'<p class="note" style="margin:0">Nothing left in this plan.</p>';
 }
 
+/* memory verse */
+let lvl=0;const LV=['Full verse','Some words hidden','First letters only','All hidden — say it from memory'];
+function hideWords(t){
+ if(lvl===0)return esc(t);
+ if(lvl===3)return'<span class="lvl">Say it out loud, then tap Easier to check yourself.</span>';
+ return t.split(/(\s+)/).map((w,i)=>{if(/^\s+$/.test(w))return w;
+  if(lvl===1)return(i/2)%3===1?'<u>'+esc(w)+'</u>':esc(w);
+  return esc(w.replace(/^([^A-Za-z0-9]*[A-Za-z0-9])[A-Za-z0-9'’]*/,'$1'))}).join('');
+}
+function renderMemo(){
+ const cur=st.verses.find(v=>!v.learned),learned=st.verses.filter(v=>v.learned);
+ if(!cur){setHTML($('m-body'),'<p class="note" style="margin:0">Pick a verse to hide in your heart this week. Add one below.</p>');$('m-add').open=$('m-add').open||!st.verses.length}
+ else{const days=Math.max(0,daysBetween(cur.start,today()));
+  $('m-body').innerHTML='<p class="meta" style="margin:0;color:var(--soft)">'+esc(cur.ref)+' · day '+(days+1)+'</p><p class="verse">'+hideWords(cur.text)+'</p><p class="lvl" style="margin:0 0 10px">'+LV[lvl]+'</p><div class="row"><button class="btn ghost sm" type="button" id="m-easy"'+(lvl?'':' disabled')+'>Easier</button><button class="btn sm" type="button" id="m-hard"'+(lvl<3?'':' disabled')+'>Harder</button><button class="btn gold sm" type="button" data-learn="'+esc(cur.id)+'">I\'ve memorized it</button><a class="btn ghost sm" href="'+esc(bgUrl(cur.ref))+'" target="_blank" rel="noopener">Read in context</a></div>'}
+ $('m-done').innerHTML=learned.length?'<p class="lvl" style="margin:0">Hidden in your heart: '+learned.map(v=>esc(v.ref)).join(' · ')+'</p>':'';
+}
+$('mform').addEventListener('submit',e=>{e.preventDefault();
+ const v={id:uid36('v'),ref:$('m-ref').value.trim(),text:$('m-text').value.trim(),start:today(),learned:false,created:new Date().toISOString()};
+ st.verses.unshift(v);lvl=0;$('mform').reset();$('m-add').open=false;renderAll();put('verses',v.id,strip(v));toast('New memory verse set',null)});
+
+/* journal */
 let openBook=null;
 function renderBooks(){
  const row=b=>{const[n,c]=B[b];const r=st.read[b]?Object.keys(st.read[b]).length:0;let chs='';
@@ -279,36 +373,71 @@ function renderBooks(){
  B.forEach((x,b)=>{const r=st.read[b]?Object.keys(st.read[b]).length:0;if(b<39){ot+=row(b);otr+=r}else{nt+=row(b);ntr+=r}});
  $('ot').innerHTML=ot;$('nt').innerHTML=nt;$('ot-n').textContent=otr+' of 929';$('nt-n').textContent=ntr+' of 260';
 }
-
 function renderJournal(){
- const q=$('j-q').value.trim().toLowerCase();
- const list=st.journal.filter(j=>!q||[j.ref,j.s,j.o,j.a,j.p].join(' ').toLowerCase().includes(q));
- $('jlist').innerHTML=list.length?list.map(j=>'<article class="entry"><h3>'+esc(j.ref)+'</h3><p class="meta">'+esc(nice(j.date))+'</p>'+[['S',j.s],['O',j.o],['A',j.a],['P',j.p]].filter(x=>x[1]).map(x=>'<p><b>'+x[0]+'</b> '+esc(x[1])+'</p>').join('')+'<div class="row" style="margin-top:8px"><button class="btn ghost" type="button" data-edit="'+esc(j.id)+'">Edit</button><button class="btn ghost" type="button" data-del="'+esc(j.id)+'">Delete</button></div></article>').join(''):'<div class="empty">'+(q?'No studies match that search.':'Your studies will gather here. Start with today\'s passage.')+'</div>';
+ const qq=$('j-q').value.trim().toLowerCase();
+ const list=st.journal.filter(j=>!qq||[j.ref,j.s,j.o,j.a,j.p].join(' ').toLowerCase().includes(qq));
+ $('jlist').innerHTML=list.length?list.map(j=>'<article class="entry"><h3>'+esc(j.ref)+'</h3><p class="meta">'+esc(nice(j.date))+(j.idea?' · <span class="tag">Podcast idea</span>':'')+'</p>'+[['S',j.s],['O',j.o],['A',j.a],['P',j.p]].filter(x=>x[1]).map(x=>'<p><b>'+x[0]+'</b> '+esc(x[1])+'</p>').join('')+'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-edit="'+esc(j.id)+'">Edit</button><button class="btn ghost sm" type="button" data-idea="'+esc(j.id)+'">'+(j.idea?'Remove podcast idea':'Save as podcast idea')+'</button><button class="btn ghost sm" type="button" data-del="'+esc(j.id)+'">Delete</button></div></article>').join(''):'<div class="empty">'+(qq?'No studies match that search.':'Your studies will gather here. Start with today\'s passage.')+'</div>';
 }
 
-function renderPlan(){$('p-start').value=st.settings.start;$('p-len').value=String(st.settings.len);$('p-ver').value=st.settings.ver}
-function renderAll(){renderHero();renderWeek();renderBooks();renderJournal()}
+/* prayer */
+let prTab='open',answering=null;
+function renderPrayer(){
+ const names=[...new Set(st.prayers.map(p=>p.who).filter(Boolean))].sort();
+ const f=$('pr-filter'),fv=f.value;
+ f.innerHTML='<option value="">Everyone</option>'+names.map(n=>'<option>'+esc(n)+'</option>').join('');f.value=names.includes(fv)?fv:'';
+ $('pr-names').innerHTML=names.map(n=>'<option value="'+esc(n)+'">').join('');
+ document.querySelectorAll('[data-prt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.prt===prTab));
+ const list=st.prayers.filter(p=>(prTab==='done')===!!p.answered&&(!f.value||p.who===f.value));
+ if(prTab==='done')list.sort((a,b)=>b.answered.localeCompare(a.answered));
+ setHTML($('pr-list'),list.length?list.map(p=>'<article class="entry"><p style="margin:0 0 4px;font-weight:500">'+esc(p.text)+'</p><p class="meta">'+(p.who?'<span class="tag">'+esc(p.who)+'</span>':'')+'Since '+esc(nice(p.created.slice(0,10)))+'</p>'+(p.verse?'<p><b>Praying</b> <a href="'+esc(bgUrl(p.verse))+'" target="_blank" rel="noopener">'+esc(p.verse)+'</a></p>':'')+
+  (p.answered?'<div class="ans"><b>Answered '+esc(nice(p.answered))+'</b>'+(p.how?'<p style="margin:4px 0 0">'+esc(p.how)+'</p>':'')+'</div>':'')+
+  (answering===p.id?'<form class="ans" data-ansform="'+esc(p.id)+'"><label for="a-date" style="margin-top:0">Date answered</label><input type="date" id="a-date" value="'+today()+'"><label for="a-how">How did God answer?</label><textarea id="a-how"></textarea><div class="row" style="margin-top:10px"><button class="btn sm" type="submit">Save</button><button class="btn ghost sm" type="button" data-anscancel="1">Cancel</button></div></form>':
+  '<div class="row" style="margin-top:8px">'+(p.answered?'<button class="btn ghost sm" type="button" data-unans="'+esc(p.id)+'">Move back to praying</button>':'<button class="btn sm" type="button" data-ans="'+esc(p.id)+'">Mark answered</button>')+'<button class="btn ghost sm" type="button" data-prdel="'+esc(p.id)+'">Delete</button></div>')+'</article>').join(''):
+  '<div class="empty">'+(prTab==='done'?'Answered prayers will be kept here as a record of His faithfulness.':'Nothing on your list yet. Add a request to start praying.')+'</div>');
+}
+$('pr-form').addEventListener('submit',e=>{e.preventDefault();
+ const p={id:uid36('p'),text:$('pr-text').value.trim(),who:$('pr-who').value.trim(),verse:$('pr-verse').value.trim(),created:new Date().toISOString(),answered:'',how:''};
+ st.prayers.unshift(p);$('pr-form').reset();prTab='open';renderAll();put('prayers',p.id,strip(p));toast('Request added',null)});
+$('pr-filter').addEventListener('change',renderPrayer);
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-ansform]');if(!f)return;e.preventDefault();
+ const p=st.prayers.find(x=>x.id===f.dataset.ansform);if(!p)return;p.answered=$('a-date').value||today();p.how=$('a-how').value.trim();answering=null;
+ document.activeElement?.blur();renderAll();put('prayers',p.id,strip(p));toast('Praise God! Moved to Answered',null)});
 
-/* --- saving --- */
+/* podcast */
+const outBusy={};
+function renderPodcast(){
+ const list=st.journal.filter(j=>j.idea);
+ setHTML($('pc-list'),list.length?'<div class="grid2">'+list.map(j=>'<article class="panel"><p class="meta" style="margin:0;color:var(--soft)">'+esc(nice(j.date))+' · '+esc(j.ref)+'</p><label for="pt-'+esc(j.id)+'">Working title</label><input id="pt-'+esc(j.id)+'" value="'+esc(j.title)+'" placeholder="What would you call this episode?"><label for="pn-'+esc(j.id)+'">Notes</label><textarea id="pn-'+esc(j.id)+'" placeholder="A story from the week, a client moment, something the boys said…">'+esc(j.notes)+'</textarea><div class="row" style="margin-top:10px"><button class="btn ghost sm" type="button" data-pcsave="'+esc(j.id)+'">Save notes</button>'+(sample?'<button class="btn sm" type="button" data-outline="'+esc(j.id)+'">'+(j.outline?'Redo outline':'Draft episode outline')+'</button>':'')+(j.outline?'<button class="btn ghost sm" type="button" data-copy="'+esc(j.id)+'">Copy outline</button>':'')+'</div><div class="out" id="po-'+esc(j.id)+'"></div></article>').join('')+'</div>':'<div class="empty">No episode ideas yet. In your study journal, tap "Save as podcast idea" on a study that stirred something in you.</div>');
+ list.forEach(j=>{const o=$('po-'+j.id);if(o&&!outBusy[j.id])o.textContent=j.outline||''});
+}
+async function outline(id,btn){
+ const j=st.journal.find(x=>x.id===id);if(!j||!sample||outBusy[id])return;
+ const o=$('po-'+id);outBusy[id]=1;btn.disabled=true;btn.textContent='Drafting…';o.textContent='Thinking…';
+ const prompt='You help a Christian woman who hosts a faith podcast called "Jesus, Coffee & Closings". She is a real estate agent and a mom of two little boys. Turn her personal SOAP Bible study below into a short, warm, conversational episode outline. Keep it God-honoring and true to the passage; do not add theology the text does not support. Do not invent personal stories: where a story fits, write "Your story:" followed by a short prompt for her to fill in.\n\nFormat as plain text, no markdown symbols, under 350 words:\nTitle ideas (3)\nOpening hook (2 to 3 sentences)\nThree main points, each with the verse tie-in and a real-life application (faith, motherhood, work)\nListener challenge for the week\nClosing prayer prompt\n\nHer study:\nPassage: '+j.ref+'\nScripture: '+j.s+'\nObservation: '+j.o+'\nApplication: '+j.a+'\nPrayer: '+j.p+(j.title?'\nHer working title: '+j.title:'')+(j.notes?'\nHer notes: '+j.notes:'');
+ try{const r=await sample(prompt,{onText:({text})=>{o.textContent=text}});j.outline=r.text;delete outBusy[id];renderPodcast();put('journal',id,strip(j))}
+ catch(e){delete outBusy[id];o.textContent=e&&e.code==='rate_limited'?'Claude is busy right now. Try again in a minute.':'Couldn\'t draft the outline right now.';btn.disabled=false;btn.textContent='Draft episode outline';if(e&&e.code==='not_granted'){sample=null}}
+}
+
+function renderPlan(){$('p-start').value=st.settings.start;$('p-len').value=String(st.settings.len);$('p-ver').value=st.settings.ver;$('p-order').value=st.settings.order}
+function renderAll(){renderHero();renderWeek();renderMemo();renderBooks();renderJournal();renderPrayer();renderPodcast()}
+
 async function toggle(b,c){
  b=+b;c=+c;const cur={...(st.read[b]||{})};
  if(cur[c])delete cur[c];else cur[c]=today();
- st.read[b]=cur;renderAll();
- if(booksCol){try{await booksCol.doc('b'+b).set({c:cur})}catch(e){status('Could not save that tap. Try again in a moment.')}}
+ st.read[b]=cur;renderAll();put('books','b'+b,{c:cur});
 }
 function status(t){$('status').textContent=t}
 
 let editing=null;
 function clearForm(){editing=null;$('jform').reset();$('j-date').value=today();$('j-head').textContent='New study';$('j-save').textContent='Save study';$('j-cancel').hidden=true}
-$('jform').addEventListener('submit',async e=>{
+$('jform').addEventListener('submit',e=>{
  e.preventDefault();
  const now=new Date().toISOString();
  const old=editing&&st.journal.find(j=>j.id===editing);
- const id=editing||('j'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
- const rec={date:$('j-date').value||today(),ref:$('j-ref').value.trim(),s:$('j-s').value.trim(),o:$('j-o').value.trim(),a:$('j-a').value.trim(),p:$('j-p').value.trim(),created:old?.created||now,updated:now};
- st.journal=[{id,...rec},...st.journal.filter(j=>j.id!==id)];sortJ();clearForm();renderAll();
- toast('Study saved',null);
- if(jCol){try{await jCol.doc(id).set(rec)}catch(err){status('That study did not save. Copy it somewhere safe and try again.')}}
+ const id=editing||uid36('j');
+ const rec={...(old||{idea:false,title:'',notes:'',outline:''}),id,date:$('j-date').value||today(),ref:$('j-ref').value.trim(),s:$('j-s').value.trim(),o:$('j-o').value.trim(),a:$('j-a').value.trim(),p:$('j-p').value.trim(),created:old?.created||now,updated:now};
+ st.journal=[rec,...st.journal.filter(j=>j.id!==id)];sortJ();clearForm();renderAll();
+ toast('Study saved',null);put('journal',id,strip(rec));
 });
 $('j-cancel').onclick=clearForm;
 $('j-q').addEventListener('input',renderJournal);
@@ -319,44 +448,57 @@ function toast(t,u){$('toast-t').textContent=t;$('toast-u').hidden=!u;undoFn=u;$
 $('toast-u').onclick=()=>{undoFn&&undoFn();$('toast').hidden=true};
 
 document.addEventListener('click',e=>{
- const t=e.target.closest('button');if(!t)return;
- if(t.dataset.c&&t.dataset.b!==undefined)return toggle(t.dataset.b,t.dataset.c);
- if(t.dataset.open!==undefined){const b=+t.dataset.open;openBook=openBook===b?null:b;renderBooks();document.querySelector('[data-open="'+b+'"]')?.focus();return}
- if(t.dataset.edit){const j=st.journal.find(x=>x.id===t.dataset.edit);if(!j)return;editing=j.id;$('j-date').value=j.date;$('j-ref').value=j.ref;$('j-s').value=j.s;$('j-o').value=j.o;$('j-a').value=j.a;$('j-p').value=j.p;$('j-head').textContent='Edit study';$('j-save').textContent='Save changes';$('j-cancel').hidden=false;$('jform').scrollIntoView({block:'start'});return}
- if(t.dataset.del){const j=st.journal.find(x=>x.id===t.dataset.del);if(!j)return;st.journal=st.journal.filter(x=>x!==j);renderAll();
-  const{id,...rec}=j;if(jCol)jCol.doc(id).delete().catch(()=>status('Could not delete that study.'));
-  toast('Study deleted',()=>{st.journal.push(j);sortJ();renderAll();if(jCol)jCol.doc(id).set(rec).catch(()=>{})});return}
+ const t=e.target.closest('button');if(!t)return;const D=t.dataset;
+ if(D.c&&D.b!==undefined)return toggle(D.b,D.c);
+ if(D.open!==undefined){const b=+D.open;openBook=openBook===b?null:b;renderBooks();document.querySelector('[data-open="'+b+'"]')?.focus();return}
+ if(t.id==='m-easy'){lvl=Math.max(0,lvl-1);return renderMemo()}
+ if(t.id==='m-hard'){lvl=Math.min(3,lvl+1);return renderMemo()}
+ if(D.learn){const v=st.verses.find(x=>x.id===D.learn);if(!v)return;v.learned=today();lvl=0;renderAll();put('verses',v.id,strip(v));toast('Hidden in your heart. Well done!',()=>{v.learned=false;renderAll();put('verses',v.id,strip(v))});return}
+ if(D.edit){const j=st.journal.find(x=>x.id===D.edit);if(!j)return;editing=j.id;$('j-date').value=j.date;$('j-ref').value=j.ref;$('j-s').value=j.s;$('j-o').value=j.o;$('j-a').value=j.a;$('j-p').value=j.p;$('j-head').textContent='Edit study';$('j-save').textContent='Save changes';$('j-cancel').hidden=false;$('jform').scrollIntoView({block:'start'});return}
+ if(D.idea){const j=st.journal.find(x=>x.id===D.idea);if(!j)return;j.idea=!j.idea;renderAll();put('journal',j.id,strip(j));toast(j.idea?'Saved to podcast ideas':'Removed from podcast ideas',null);return}
+ if(D.del){const j=st.journal.find(x=>x.id===D.del);if(!j)return;st.journal=st.journal.filter(x=>x!==j);renderAll();del('journal',j.id);
+  toast('Study deleted',()=>{st.journal.push(j);sortJ();renderAll();put('journal',j.id,strip(j))});return}
+ if(D.prt){prTab=D.prt;answering=null;return renderPrayer()}
+ if(D.ans){answering=D.ans;renderPrayer();$('a-how')?.focus();return}
+ if(D.anscancel){answering=null;document.activeElement?.blur();return renderPrayer()}
+ if(D.unans){const p=st.prayers.find(x=>x.id===D.unans);if(!p)return;p.answered='';p.how='';renderAll();put('prayers',p.id,strip(p));return}
+ if(D.prdel){const p=st.prayers.find(x=>x.id===D.prdel);if(!p)return;st.prayers=st.prayers.filter(x=>x!==p);renderAll();del('prayers',p.id);
+  toast('Request deleted',()=>{st.prayers.unshift(p);renderAll();put('prayers',p.id,strip(p))});return}
+ if(D.pcsave){const j=st.journal.find(x=>x.id===D.pcsave);if(!j)return;j.title=$('pt-'+j.id).value.trim();j.notes=$('pn-'+j.id).value.trim();t.blur();renderPodcast();put('journal',j.id,strip(j));toast('Notes saved',null);return}
+ if(D.outline)return outline(D.outline,t);
+ if(D.copy){const j=st.journal.find(x=>x.id===D.copy);if(!j)return;navigator.clipboard.writeText((j.title?j.title+'\n\n':'')+j.outline).then(()=>toast('Outline copied',null),()=>toast('Copy didn\'t work here. Select the text and copy it.',null));return}
 });
 $('t-study').onclick=()=>{clearForm();$('j-ref').value=$('t-study').dataset.ref||'';location.hash='journal';setTimeout(()=>$('j-s').focus(),50)};
 
 $('pform').addEventListener('submit',async e=>{
  e.preventDefault();
- st.settings={start:$('p-start').value||today(),len:+$('p-len').value,ver:$('p-ver').value};
+ st.settings={start:$('p-start').value||today(),len:+$('p-len').value,ver:$('p-ver').value,order:$('p-order').value};
  renderAll();$('p-msg').textContent='Saved.';
  if(setDoc){try{await setDoc.set(st.settings)}catch(err){$('p-msg').textContent='Could not save the plan.'}}
 });
 
-/* --- views --- */
-const views=['today','journal','bible','plan'];
+const views=['today','journal','prayer','podcast','bible','plan'];
 function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'today';views.forEach(x=>{$('v-'+x).hidden=x!==v});document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));if(v==='plan')renderPlan()}
 window.addEventListener('hashchange',route);
 
 clearForm();route();renderAll();
 
-/* --- connect storage --- */
 (async()=>{
+ window.claude?.use?.('sample').then(s=>{sample=s||null;renderPodcast()}).catch(()=>{});
  const timer=setTimeout(()=>status('Still connecting… your readings will appear when the connection answers.'),10000);
  try{
-  db=await window.claude?.use?.('db');const user=await window.claude?.use?.('user');
+  const db=await window.claude?.use?.('db');const user=await window.claude?.use?.('user');
   const uid=user?await user.id():null;
   if(!db||!uid){clearTimeout(timer);status('Sign in to Claude to save your readings and studies. Changes here won\'t be kept.');return}
-  base='data/users/'+uid;const prof=db.doc(base+'/profile');
-  booksCol=prof.collection('books');jCol=prof.collection('journal');setDoc=db.doc(base+'/settings');
-  let got=0;const ok=s=>{if(!s.metadata.fromCache&&++got>=3){clearTimeout(timer);status('Saved to your Claude account. Private to you.')}};
+  const base='data/users/'+uid;const prof=db.doc(base+'/profile');
+  ['books','journal','prayers','verses'].forEach(c=>cols[c]=prof.collection(c));setDoc=db.doc(base+'/settings');
+  let got=0;const ok=s=>{if(!s.metadata.fromCache&&++got>=5){clearTimeout(timer);status('Saved to your Claude account. Private to you.')}};
   const fail=()=>{clearTimeout(timer);status('Lost the connection to your saved data. Reload to try again.')};
-  setDoc.onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={start:d.start||today(),len:+d.len||365,ver:d.ver||'ESV'}}renderAll();if(!$('v-plan').hidden)renderPlan();ok(s)},fail);
-  booksCol.onSnapshot(s=>{const r={};s.docs.forEach(d=>{const b=+d.id.slice(1);const c=d.data()?.c;if(c&&typeof c==='object'){const o={};for(const k in c)if(typeof c[k]==='string')o[k]=c[k];r[b]=o}});st.read=r;renderAll();ok(s)},fail);
-  jCol.onSnapshot(s=>{st.journal=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,date:String(x.date||today()),ref:String(x.ref||''),s:String(x.s||''),o:String(x.o||''),a:String(x.a||''),p:String(x.p||''),created:String(x.created||''),updated:String(x.updated||'')}});sortJ();renderAll();ok(s)},fail);
+  setDoc.onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={start:str(d.start)||today(),len:+d.len||365,ver:str(d.ver)||'ESV',order:d.order==='straight'?'straight':'nt'}}renderAll();if(!$('v-plan').hidden)renderPlan();ok(s)},fail);
+  cols.books.onSnapshot(s=>{const r={};s.docs.forEach(d=>{const b=+d.id.slice(1);const c=d.data()?.c;if(c&&typeof c==='object'){const o={};for(const k in c)if(typeof c[k]==='string')o[k]=c[k];r[b]=o}});st.read=r;renderAll();ok(s)},fail);
+  cols.journal.onSnapshot(s=>{st.journal=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,date:str(x.date)||today(),ref:str(x.ref),s:str(x.s),o:str(x.o),a:str(x.a),p:str(x.p),created:str(x.created),updated:str(x.updated),idea:x.idea===true,title:str(x.title),notes:str(x.notes),outline:str(x.outline)}});sortJ();renderAll();ok(s)},fail);
+  cols.prayers.onSnapshot(s=>{st.prayers=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,text:str(x.text),who:str(x.who),verse:str(x.verse),created:str(x.created)||new Date().toISOString(),answered:str(x.answered),how:str(x.how)}}).sort((a,b)=>b.created.localeCompare(a.created));renderAll();ok(s)},fail);
+  cols.verses.onSnapshot(s=>{st.verses=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,ref:str(x.ref),text:str(x.text),start:str(x.start)||today(),learned:str(x.learned)||false,created:str(x.created)}}).sort((a,b)=>b.created.localeCompare(a.created));renderAll();ok(s)},fail);
  }catch(e){clearTimeout(timer);status('Saving isn\'t available right now. Changes here won\'t be kept.')}
 })();
 }
